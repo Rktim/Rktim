@@ -1,4 +1,4 @@
-<div align="center">
+<img width="985" height="1078" alt="image" src="https://github.com/user-attachments/assets/1c286546-03fe-4f36-a44c-6889fea6239f" /><div align="center">
   <img src="./assets/prologue.gif" width="100%" alt="Raktim // Decoder-Only LLM Neural Net & Inference" />
 </div>
 
@@ -6,7 +6,7 @@
 # 💫 About Me:
 
 
-<br>🛠️ Building intelligent systems that learn, adapt, and solve real-world problems.<br><br>🎯 Current Focus<br>🔍 Agentic systems and how they interact in modular AI ecosystems<br><br>🌍 From Nalbari, Assam, India<br><br>🔧 Love to build fun projects, DIY electronics, and automate the boring stuff<br><br>🌙 Late-night coder — powered by caffeine and curiosity<br> <br>Portfolio : [Raktim](https://rktim.github.io/portfolio/)
+<br>🛠️ Building intelligent systems that learn, adapt, and solve real-world problems.<br><br>🎯 Current Focus<br>🔍 Agentic systems and how they interact in modular AI ecosystems<br><br>🌍 From Nalbari, Assam, India<br><br>🔧 Love to build fun projects, DIY electronics, and automate the boring stuff<br><br>🌙 Late-night coder — powered by caffeine and curiosity<br> <br>Portfolio : [Raktim]([https://raktim-kalita-portfolio.pages.dev/])
 
 
 
