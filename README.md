@@ -1,4 +1,3 @@
-<img width="985" height="1078" alt="image" src="https://github.com/user-attachments/assets/1c286546-03fe-4f36-a44c-6889fea6239f" /><div align="center">
   <img src="./assets/prologue.gif" width="100%" alt="Raktim // Decoder-Only LLM Neural Net & Inference" />
 </div>
 
