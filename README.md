@@ -6,7 +6,7 @@
 # 💫 About Me:
 
 
-<br>🛠️ Building intelligent systems that learn, adapt, and solve real-world problems.<br><br>🎯 Current Focus<br>🔍 Agentic systems and how they interact in modular AI ecosystems<br><br>🌍 From Nalbari, Assam, India<br><br>🔧 Love to build fun projects, DIY electronics, and automate the boring stuff<br><br>🌙 Late-night coder — powered by caffeine and curiosity<br> <br>Portfolio : [Raktim]([https://raktim-kalita-portfolio.pages.dev/])
+<br>🛠️ Building intelligent systems that learn, adapt, and solve real-world problems.<br><br>🎯 Current Focus<br>🔍 Agentic systems and how they interact in modular AI ecosystems<br><br>🌍 From Nalbari, Assam, India<br><br>🔧 Love to build fun projects, DIY electronics, and automate the boring stuff<br><br>🌙 Late-night coder — powered by caffeine and curiosity<br> <br>Portfolio : [Raktim](https://raktim-kalita-portfolio.pages.dev/)
 
 
 
