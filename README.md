@@ -1,8 +1,7 @@
 <p align="center">
-  <a href="https://rktim.github.io/Rktim/">
-    <img src="./assets/descent-2026.svg" alt="Gradient descent — GitHub Activity" width="100%" />
-  </a>
+  <img src="./assets/descent-2026.svg" alt="Gradient descent — 2026 GitHub Activity" width="100%" />
 </p>
+
 
 
 # 💫 About Me:
