@@ -1,0 +1,959 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Gradient Descent · Rktim GitHub Activity</title>
+  <style>
+    :root {
+      /* Matte Black + Neutral Wireframe, Matrix Green Gradient Line Only */
+      --darker-bg: #050507;
+      --dark-bg: #090a0c;
+      --bg: #101216;
+      --lighter-bg: #181b21;
+      --selection: #20242c;
+      --muted: #323844;
+      --dark-fg: #6b7280;
+      --fg: #b4bcc8;
+      --bright-fg: #eef2f7;
+      --accent: #00ff7f;
+      --cyan: #82fb9c;
+      --orange: #00ff7f;
+      --red: #00c864;
+      --green: #00ff7f;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      min-height: 100vh;
+      background-color: var(--darker-bg);
+      background-image:
+        radial-gradient(circle at 50% 42%, rgba(18, 20, 26, 0.90) 0%, rgba(5, 5, 7, 1) 75%),
+        radial-gradient(var(--selection) 1.1px, transparent 1.1px);
+      background-size: 100% 100%, 22px 22px;
+      color: var(--fg);
+      font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      overflow-x: hidden;
+    }
+
+    .card {
+      width: 100%;
+      max-width: 960px;
+      background: linear-gradient(180deg, rgba(10, 11, 14, 0.90) 0%, rgba(5, 5, 7, 0.97) 100%);
+      border: 1px solid var(--selection);
+      border-radius: 14px;
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.55);
+      overflow: hidden;
+      position: relative;
+    }
+
+    .top-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+      padding: 14px 22px 4px;
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 12px;
+      color: var(--dark-fg);
+      background: rgba(16, 18, 22, 0.85);
+      border: 1px solid var(--selection);
+      padding: 5px 10px;
+      border-radius: 999px;
+    }
+
+    .status-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 8px var(--accent);
+    }
+
+    .telemetry {
+      display: flex;
+      align-items: center;
+      gap: 18px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 13.5px;
+    }
+
+    .loss-readout {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      color: var(--fg);
+    }
+
+    .loss-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: var(--orange);
+      box-shadow: 0 0 10px var(--orange);
+    }
+
+    .loss-val {
+      color: var(--bright-fg);
+      font-weight: 700;
+    }
+
+    .commits-val {
+      color: var(--dark-fg);
+      font-size: 12.5px;
+    }
+
+    .stage-wrap {
+      position: relative;
+      width: 100%;
+      height: clamp(320px, 52vh, 480px);
+      cursor: grab;
+      user-select: none;
+      touch-action: none;
+    }
+
+    .stage-wrap:active {
+      cursor: grabbing;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    .hint-overlay {
+      position: absolute;
+      left: 22px;
+      bottom: 10px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 11px;
+      color: var(--dark-fg);
+      pointer-events: none;
+      opacity: 0.85;
+    }
+
+    .footer-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 14px;
+      padding: 14px 22px 18px;
+      border-top: 1px solid rgba(36, 40, 50, 0.85);
+      background: rgba(9, 10, 12, 0.82);
+    }
+
+    .caption-group {
+      display: flex;
+      align-items: baseline;
+      gap: 12px;
+    }
+
+    .fig-tag {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 13px;
+      font-weight: 600;
+      letter-spacing: 1.4px;
+      color: var(--accent);
+    }
+
+    .fig-title {
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: 20px;
+      font-weight: 600;
+      color: var(--bright-fg);
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .fig-title:hover {
+      color: var(--accent);
+    }
+
+    .controls-group {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 14px;
+    }
+
+    .control-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .control-label {
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: 14px;
+      color: var(--dark-fg);
+      white-space: nowrap;
+    }
+
+    select.omarchy-select {
+      appearance: none;
+      background: var(--bg);
+      color: var(--bright-fg);
+      border: 1px solid var(--muted);
+      border-radius: 6px;
+      padding: 6px 28px 6px 12px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 13px;
+      cursor: pointer;
+      outline: none;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath d='M2.5 4.5L6 8l3.5-3.5' fill='none' stroke='%23b4bcc8' stroke-width='1.5' stroke-linecap='round'/%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 9px center;
+      transition: border-color 0.15s ease;
+    }
+
+    select.omarchy-select:hover,
+    select.omarchy-select:focus {
+      border-color: var(--accent);
+    }
+
+    .slider-wrap {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--bg);
+      border: 1px solid var(--muted);
+      border-radius: 6px;
+      padding: 5px 10px;
+    }
+
+    input[type="range"].lr-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 96px;
+      height: 4px;
+      background: var(--selection);
+      border-radius: 999px;
+      outline: none;
+      cursor: pointer;
+    }
+
+    input[type="range"].lr-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 13px;
+      height: 13px;
+      border-radius: 50%;
+      background: var(--orange);
+      box-shadow: 0 0 10px rgba(0, 255, 127, 0.75);
+      cursor: pointer;
+    }
+
+    input[type="range"].lr-slider::-moz-range-thumb {
+      width: 13px;
+      height: 13px;
+      border: none;
+      border-radius: 50%;
+      background: var(--orange);
+      box-shadow: 0 0 10px rgba(0, 255, 127, 0.75);
+      cursor: pointer;
+    }
+
+    .lr-value {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 12.5px;
+      color: var(--bright-fg);
+      min-width: 34px;
+      text-align: right;
+    }
+
+    .icon-btn {
+      background: var(--bg);
+      color: var(--fg);
+      border: 1px solid var(--muted);
+      border-radius: 6px;
+      padding: 6px 10px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 12px;
+      cursor: pointer;
+      transition: border-color 0.15s ease, color 0.15s ease, background 0.15s ease;
+    }
+
+    .icon-btn:hover {
+      border-color: var(--accent);
+      color: var(--bright-fg);
+      background: var(--lighter-bg);
+    }
+
+    .icon-btn.active {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    @media (max-width: 640px) {
+      .footer-bar {
+        flex-direction: column;
+        align-items: flex-start;
+      }
+      .controls-group {
+        width: 100%;
+        justify-content: space-between;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="card">
+    <div class="top-bar">
+      <div class="status-pill" id="dataSourcePill">
+        <span class="status-dot"></span>
+        <span id="dataSourceText">Rktim · GitHub Activity Surface</span>
+      </div>
+      <div class="telemetry">
+        <span class="commits-val" id="commitsReadout">0 commits</span>
+        <span class="loss-readout">
+          <span class="loss-dot"></span>
+          <span>Loss <span class="loss-val" id="lossReadout">0.015</span></span>
+        </span>
+      </div>
+    </div>
+
+    <div class="stage-wrap" id="stageWrap">
+      <canvas id="scene"></canvas>
+      <div class="hint-overlay">Drag to orbit · Scroll to zoom · Double-click to reset view</div>
+    </div>
+
+    <footer class="footer-bar">
+      <div class="caption-group">
+        <a class="fig-title" href="https://github.com/Rktim" target="_blank" rel="noopener noreferrer">
+          Gradient descent <span style="font-size:15px;opacity:0.8">↗</span>
+        </a>
+      </div>
+
+      <div class="controls-group">
+        <div class="control-item">
+          <label class="control-label" for="yearSelect">Year</label>
+          <select id="yearSelect" class="omarchy-select" aria-label="Select GitHub activity year"></select>
+        </div>
+
+        <div class="control-item">
+          <label class="control-label" for="lrSlider">Learning rate</label>
+          <div class="slider-wrap">
+            <input id="lrSlider" class="lr-slider" type="range" min="0.05" max="0.95" step="0.05" value="0.30" aria-label="Learning rate" />
+            <span class="lr-value" id="lrValue">0.30</span>
+          </div>
+        </div>
+
+        <button type="button" class="icon-btn" id="replayBtn" title="Replay gradient descent">↻ Replay</button>
+        <button type="button" class="icon-btn" id="orbitBtn" title="Toggle auto-orbit">◎ Orbit</button>
+      </div>
+    </footer>
+  </main>
+
+  <script>
+    (function () {
+      const THEME = {
+        darkerBg: "#050507",
+        bg: "#101216",
+        selection: "#20242c",
+        muted: "#323844",
+        darkFg: "#6b7280",
+        fg: "#b4bcc8",
+        brightFg: "#eef2f7",
+        accent: "#00ff7f",
+        orange: "#00ff7f",
+        red: "#00c864"
+      };
+
+      const NX = 44;
+      const NY = 24;
+
+      const canvas = document.getElementById("scene");
+      const ctx = canvas.getContext("2d");
+      const stageWrap = document.getElementById("stageWrap");
+      const yearSelect = document.getElementById("yearSelect");
+      const lrSlider = document.getElementById("lrSlider");
+      const lrValue = document.getElementById("lrValue");
+      const lossReadout = document.getElementById("lossReadout");
+      const commitsReadout = document.getElementById("commitsReadout");
+      const dataSourceText = document.getElementById("dataSourceText");
+      const replayBtn = document.getElementById("replayBtn");
+      const orbitBtn = document.getElementById("orbitBtn");
+
+      const state = {
+        dataset: null,
+        year: "2026",
+        lr: 0.30,
+        grid: [],
+        path: [],
+        yaw: -0.58,
+        pitch: 0.62,
+        zoom: 1.0,
+        autoOrbit: false,
+        dragging: false,
+        lastX: 0,
+        lastY: 0,
+        progress: 0,
+        animSpeed: 0.24,
+        lastTs: 0,
+        width: 860,
+        height: 440
+      };
+
+      function generateDemoMatrix(yearNum) {
+        const seed = ((yearNum * 2654435761) >>> 0);
+        const peaks = [
+          [11 + (seed % 5), 2.2, 16.0, 5.2, 1.8],
+          [38 - (seed % 6), 4.1, 13.0, 6.0, 2.0],
+          [26 + ((seed >>> 4) % 4), 5.0, 7.5, 4.2, 1.5]
+        ];
+        const matrix = [];
+        let total = 0;
+        for (let w = 0; w < 52; w++) {
+          const col = [];
+          for (let d = 0; d < 7; d++) {
+            let val = 0;
+            for (const [pw, pd, amp, sw, sd] of peaks) {
+              val += amp * Math.exp(-((w - pw) ** 2) / (2 * sw * sw) - ((d - pd) ** 2) / (2 * sd * sd));
+            }
+            const h = Math.sin((w + 1) * 12.9898 + (d + 1) * 78.233 + yearNum) * 43758.5453;
+            const frac = h - Math.floor(h);
+            const count = Math.max(0, Math.round(val * (0.7 + 0.6 * frac)));
+            col.push(count);
+            total += count;
+          }
+          matrix.push(col);
+        }
+        return { total, matrix };
+      }
+
+      function buildFallbackDataset() {
+        return {
+          user: "Rktim",
+          source: "demo",
+          years: {
+            "2026": generateDemoMatrix(2026),
+            "2025": generateDemoMatrix(2025),
+            "2024": generateDemoMatrix(2024)
+          }
+        };
+      }
+
+      function buildSurface(matrix) {
+        let maxC = 1;
+        for (let w = 0; w < matrix.length; w++) {
+          for (let d = 0; d < 7; d++) {
+            if (matrix[w][d] > maxC) maxC = matrix[w][d];
+          }
+        }
+        const pts = [];
+        const logMax = Math.log1p(maxC);
+        for (let w = 0; w < matrix.length; w++) {
+          for (let d = 0; d < 7; d++) {
+            const c = matrix[w][d];
+            if (c > 0) {
+              const u = (w / Math.max(1, matrix.length - 1)) * (NX - 1);
+              const v = (d / 6.0) * (NY - 1);
+              pts.push([u, v, Math.log1p(c) / logMax]);
+            }
+          }
+        }
+        const inv2sx = 1 / (2 * 3.4 * 3.4);
+        const inv2sy = 1 / (2 * 2.8 * 2.8);
+        const raw = [];
+        let lo = Infinity;
+        let hi = -Infinity;
+
+        for (let j = 0; j < NY; j++) {
+          const row = new Array(NX);
+          for (let i = 0; i < NX; i++) {
+            let acc = 0;
+            for (let k = 0; k < pts.length; k++) {
+              const dx = i - pts[k][0];
+              const dy = j - pts[k][1];
+              if (Math.abs(dx) < 12 && Math.abs(dy) < 10) {
+                acc += pts[k][2] * Math.exp(-(dx * dx * inv2sx + dy * dy * inv2sy));
+              }
+            }
+            const base = 0.08 * Math.sin(i * 0.22) * Math.cos(j * 0.35) + 0.08;
+            const v = acc + base;
+            row[i] = v;
+            if (v < lo) lo = v;
+            if (v > hi) hi = v;
+          }
+          raw.push(row);
+        }
+        const span = hi - lo || 1;
+        return raw.map((row) => row.map((v) => (v - lo) / span));
+      }
+
+      function sampleHeightAndGrad(grid, x, y) {
+        function hAt(px, py) {
+          const cx = Math.max(0, Math.min(NX - 1.0001, px));
+          const cy = Math.max(0, Math.min(NY - 1.0001, py));
+          const x0 = Math.floor(cx);
+          const y0 = Math.floor(cy);
+          const tx = cx - x0;
+          const ty = cy - y0;
+          const z00 = grid[y0][x0];
+          const z10 = grid[y0][x0 + 1];
+          const z01 = grid[y0 + 1][x0];
+          const z11 = grid[y0 + 1][x0 + 1];
+          return (
+            z00 * (1 - tx) * (1 - ty) +
+            z10 * tx * (1 - ty) +
+            z01 * (1 - tx) * ty +
+            z11 * tx * ty
+          );
+        }
+        const eps = 0.45;
+        const z = hAt(x, y);
+        const gx = (hAt(x + eps, y) - hAt(x - eps, y)) / (2 * eps);
+        const gy = (hAt(x, y + eps) - hAt(x, y - eps)) / (2 * eps);
+        return [z, gx, gy];
+      }
+
+      function computeDescentPath(grid, lr) {
+        let bestZ = -1;
+        let sx = NX * 0.28;
+        let sy = NY * 0.35;
+        for (let j = 3; j < NY - 3; j++) {
+          for (let i = 4; i < NX - 4; i++) {
+            if (grid[j][i] > bestZ) {
+              bestZ = grid[j][i];
+              sx = i;
+              sy = j;
+            }
+          }
+        }
+
+        let bestDrop = 0;
+        let dx0 = 0.6;
+        let dy0 = 0.3;
+        for (let deg = 0; deg < 360; deg += 20) {
+          const rad = (deg * Math.PI) / 180;
+          const [zp] = sampleHeightAndGrad(grid, sx + Math.cos(rad) * 1.1, sy + Math.sin(rad) * 1.1);
+          const drop = bestZ - zp;
+          if (drop > bestDrop) {
+            bestDrop = drop;
+            dx0 = Math.cos(rad) * 0.6;
+            dy0 = Math.sin(rad) * 0.6;
+          }
+        }
+
+        let x = sx + dx0;
+        let y = sy + dy0;
+        let vx = 0;
+        let vy = 0;
+        const momentum = 0.55;
+        const stepScale = lr * 18.0;
+        const steps = 28;
+        const path = [];
+
+        for (let s = 0; s < steps; s++) {
+          const [z, gx, gy] = sampleHeightAndGrad(grid, x, y);
+          path.push([x, y, z]);
+          vx = momentum * vx - stepScale * gx;
+          vy = momentum * vy - stepScale * gy;
+          const speed = Math.hypot(vx, vy);
+          const maxStep = lr > 0.65 ? 4.2 : 2.6;
+          if (speed > maxStep) {
+            vx *= maxStep / speed;
+            vy *= maxStep / speed;
+          }
+          x = Math.max(1.5, Math.min(NX - 2.5, x + vx));
+          y = Math.max(1.5, Math.min(NY - 2.5, y + vy));
+        }
+        return path;
+      }
+
+      function project3D(gx, gy, gz) {
+        const x = (gx / (NX - 1) - 0.5) * 2.15;
+        const y = (gy / (NY - 1) - 0.5) * 1.35;
+        const z = (gz - 0.35) * 0.92;
+
+        const cy = Math.cos(state.yaw);
+        const sy = Math.sin(state.yaw);
+        const rx = x * cy - y * sy;
+        const ry = x * sy + y * cy;
+
+        const cp = Math.cos(state.pitch);
+        const sp = Math.sin(state.pitch);
+        const py = ry * cp - z * sp;
+        const pz = ry * sp + z * cp;
+
+        const dist = 3.6;
+        const baseScale = Math.min(state.width * 0.34, state.height * 0.62) * state.zoom;
+        const scale = baseScale * (dist / (dist - py));
+        return [
+          state.width * 0.50 + rx * scale,
+          state.height * 0.54 - pz * scale,
+          py
+        ];
+      }
+
+      function lerpColor(hexA, hexB, t) {
+        const clamped = Math.max(0, Math.min(1, t));
+        const r1 = parseInt(hexA.slice(1, 3), 16);
+        const g1 = parseInt(hexA.slice(3, 5), 16);
+        const b1 = parseInt(hexA.slice(5, 7), 16);
+        const r2 = parseInt(hexB.slice(1, 3), 16);
+        const g2 = parseInt(hexB.slice(3, 5), 16);
+        const b2 = parseInt(hexB.slice(5, 7), 16);
+        const r = Math.round(r1 + (r2 - r1) * clamped);
+        const g = Math.round(g1 + (g2 - g1) * clamped);
+        const b = Math.round(b1 + (b2 - b1) * clamped);
+        return `rgb(${r},${g},${b})`;
+      }
+
+      function rebuildYear() {
+        const entry = state.dataset.years[state.year];
+        if (!entry) return;
+        state.grid = buildSurface(entry.matrix);
+        state.path = computeDescentPath(state.grid, state.lr);
+        state.progress = 0;
+        commitsReadout.textContent = `${entry.total.toLocaleString()} commits · ${state.year}`;
+      }
+
+      function recomputeDescentOnly() {
+        state.path = computeDescentPath(state.grid, state.lr);
+        state.progress = 0;
+      }
+
+      function resizeCanvas() {
+        const rect = stageWrap.getBoundingClientRect();
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        state.width = Math.max(300, rect.width);
+        state.height = Math.max(260, rect.height);
+        canvas.width = Math.round(state.width * dpr);
+        canvas.height = Math.round(state.height * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+
+      function drawScene(ts) {
+        if (!state.lastTs) state.lastTs = ts;
+        const dtSec = Math.min(0.05, (ts - state.lastTs) / 1000);
+        state.lastTs = ts;
+
+        if (state.autoOrbit && !state.dragging) {
+          state.yaw += dtSec * 0.28;
+        }
+        if (state.progress < 1) {
+          state.progress = Math.min(1, state.progress + dtSec * state.animSpeed);
+        }
+
+        ctx.clearRect(0, 0, state.width, state.height);
+
+        // Subtle bounding frame on z=0 plane
+        const b00 = project3D(0, 0, 0);
+        const b10 = project3D(NX - 1, 0, 0);
+        const b11 = project3D(NX - 1, NY - 1, 0);
+        const b01 = project3D(0, NY - 1, 0);
+        const topAxis = project3D(0, 0, 1.02);
+
+        ctx.save();
+        ctx.strokeStyle = THEME.muted;
+        ctx.globalAlpha = 0.45;
+        ctx.lineWidth = 1;
+        ctx.setLineDash([4, 4]);
+        ctx.beginPath();
+        ctx.moveTo(b00[0], b00[1]);
+        ctx.lineTo(b10[0], b10[1]);
+        ctx.lineTo(b11[0], b11[1]);
+        ctx.moveTo(b00[0], b00[1]);
+        ctx.lineTo(topAxis[0], topAxis[1]);
+        ctx.stroke();
+
+        ctx.setLineDash([]);
+        ctx.beginPath();
+        ctx.moveTo(b00[0], b00[1]);
+        ctx.lineTo(b01[0], b01[1]);
+        ctx.lineTo(b11[0], b11[1]);
+        ctx.stroke();
+        ctx.restore();
+
+        // Project mesh vertices
+        const proj = new Array(NY);
+        for (let j = 0; j < NY; j++) {
+          proj[j] = new Array(NX);
+          for (let i = 0; i < NX; i++) {
+            proj[j][i] = project3D(i, j, state.grid[j][i]);
+          }
+        }
+
+        // Collect & depth-sort quads back-to-front
+        const quads = [];
+        for (let j = 0; j < NY - 1; j++) {
+          for (let i = 0; i < NX - 1; i++) {
+            const p00 = proj[j][i];
+            const p10 = proj[j][i + 1];
+            const p11 = proj[j + 1][i + 1];
+            const p01 = proj[j + 1][i];
+            const depth = (p00[2] + p10[2] + p11[2] + p01[2]) * 0.25;
+            const avgZ = (state.grid[j][i] + state.grid[j][i + 1] + state.grid[j + 1][i + 1] + state.grid[j + 1][i]) * 0.25;
+            quads.push([depth, avgZ, p00, p10, p11, p01]);
+          }
+        }
+        quads.sort((a, b) => a[0] - b[0]);
+
+        ctx.lineWidth = 0.85;
+        for (let k = 0; k < quads.length; k++) {
+          const [, avgZ, p00, p10, p11, p01] = quads[k];
+          ctx.beginPath();
+          ctx.moveTo(p00[0], p00[1]);
+          ctx.lineTo(p10[0], p10[1]);
+          ctx.lineTo(p11[0], p11[1]);
+          ctx.lineTo(p01[0], p01[1]);
+          ctx.closePath();
+          ctx.fillStyle = lerpColor("#0a0c10", "#1e232d", avgZ);
+          ctx.globalAlpha = 0.88;
+          ctx.fill();
+          ctx.strokeStyle = lerpColor("#262b36", "#586275", Math.min(1, avgZ * 1.12 + 0.12));
+          ctx.globalAlpha = 0.82;
+          ctx.stroke();
+        }
+        ctx.globalAlpha = 1;
+
+        // Draw animated gradient descent trajectory
+        if (state.path.length > 1) {
+          const pPts = state.path.map(([px, py, pz]) => project3D(px, py, pz + 0.018));
+          const exactIdx = state.progress * (pPts.length - 1);
+          const wholeIdx = Math.floor(exactIdx);
+          const frac = exactIdx - wholeIdx;
+
+          const curPt = wholeIdx < pPts.length - 1
+            ? [
+                pPts[wholeIdx][0] + (pPts[wholeIdx + 1][0] - pPts[wholeIdx][0]) * frac,
+                pPts[wholeIdx][1] + (pPts[wholeIdx + 1][1] - pPts[wholeIdx][1]) * frac
+              ]
+            : [pPts[pPts.length - 1][0], pPts[pPts.length - 1][1]];
+
+          const curZ = wholeIdx < state.path.length - 1
+            ? state.path[wholeIdx][2] + (state.path[wholeIdx + 1][2] - state.path[wholeIdx][2]) * frac
+            : state.path[state.path.length - 1][2];
+
+          lossReadout.textContent = Math.max(0.004, curZ * 0.15).toFixed(3);
+
+          // Glowing orange-to-coral trajectory stroke
+          ctx.save();
+          const grad = ctx.createLinearGradient(pPts[0][0], pPts[0][1], curPt[0], curPt[1]);
+          grad.addColorStop(0, THEME.orange);
+          grad.addColorStop(1, THEME.red);
+          ctx.strokeStyle = grad;
+          ctx.lineWidth = 3.4;
+          ctx.lineCap = "round";
+          ctx.lineJoin = "round";
+          ctx.shadowColor = THEME.orange;
+          ctx.shadowBlur = 10;
+          ctx.beginPath();
+          ctx.moveTo(pPts[0][0], pPts[0][1]);
+          for (let i = 1; i <= wholeIdx; i++) {
+            ctx.lineTo(pPts[i][0], pPts[i][1]);
+          }
+          ctx.lineTo(curPt[0], curPt[1]);
+          ctx.stroke();
+          ctx.restore();
+
+          // Intermediate step nodes
+          const stepStride = 3;
+          for (let i = 0; i <= wholeIdx; i += stepStride) {
+            if (i >= pPts.length - 1) continue;
+            ctx.beginPath();
+            ctx.arc(pPts[i][0], pPts[i][1], 3.5, 0, Math.PI * 2);
+            ctx.fillStyle = THEME.orange;
+            ctx.fill();
+            ctx.lineWidth = 1.2;
+            ctx.strokeStyle = THEME.darkerBg;
+            ctx.stroke();
+          }
+
+          // Pulsing current orb
+          const pulse = 1 + 0.12 * Math.sin(ts * 0.005);
+          ctx.save();
+          ctx.beginPath();
+          ctx.arc(curPt[0], curPt[1], 11.5 * pulse, 0, Math.PI * 2);
+          ctx.strokeStyle = "rgba(0, 255, 127, 0.50)";
+          ctx.lineWidth = 1.5;
+          ctx.stroke();
+
+          const orbGrad = ctx.createRadialGradient(curPt[0] - 3, curPt[1] - 3, 1.5, curPt[0], curPt[1], 10);
+          orbGrad.addColorStop(0, "#eafff0");
+          orbGrad.addColorStop(0.5, THEME.orange);
+          orbGrad.addColorStop(1, THEME.red);
+          ctx.beginPath();
+          ctx.arc(curPt[0], curPt[1], 9, 0, Math.PI * 2);
+          ctx.fillStyle = orbGrad;
+          ctx.shadowColor = THEME.orange;
+          ctx.shadowBlur = 14;
+          ctx.fill();
+          ctx.lineWidth = 1.6;
+          ctx.strokeStyle = THEME.darkerBg;
+          ctx.stroke();
+          ctx.restore();
+
+          // Start leader callout
+          const sPt = pPts[0];
+          const sLblX = Math.min(state.width - 96, sPt[0] + 62);
+          const sLblY = Math.max(30, sPt[1] - 34);
+          ctx.save();
+          ctx.strokeStyle = THEME.darkFg;
+          ctx.lineWidth = 1.1;
+          ctx.beginPath();
+          ctx.moveTo(sPt[0], sPt[1] - 6);
+          ctx.lineTo(sPt[0] + 22, sLblY + 4);
+          ctx.lineTo(sLblX - 8, sLblY + 4);
+          ctx.stroke();
+          ctx.font = 'italic 17px Georgia, "Times New Roman", serif';
+          ctx.fillStyle = THEME.brightFg;
+          ctx.textAlign = "left";
+          ctx.fillText("Start", sLblX, sLblY + 9);
+          ctx.restore();
+
+          // Minimum leader callout (appears once near convergence)
+          if (state.progress > 0.72) {
+            const ePt = pPts[pPts.length - 1];
+            const mLblX = Math.max(115, ePt[0] - 78);
+            const mLblY = Math.min(state.height - 22, ePt[1] + 54);
+            ctx.save();
+            ctx.globalAlpha = Math.min(1, (state.progress - 0.72) / 0.25);
+            ctx.strokeStyle = THEME.darkFg;
+            ctx.lineWidth = 1.1;
+            ctx.beginPath();
+            ctx.moveTo(ePt[0], ePt[1] + 12);
+            ctx.lineTo(ePt[0], mLblY - 4);
+            ctx.lineTo(mLblX + 8, mLblY - 4);
+            ctx.stroke();
+            ctx.font = 'italic 17px Georgia, "Times New Roman", serif';
+            ctx.fillStyle = THEME.brightFg;
+            ctx.textAlign = "right";
+            ctx.fillText("Minimum", mLblX, mLblY + 1);
+            ctx.restore();
+          }
+        }
+
+        requestAnimationFrame(drawScene);
+      }
+
+      function populateYears() {
+        const years = Object.keys(state.dataset.years).sort((a, b) => Number(b) - Number(a));
+        yearSelect.innerHTML = "";
+        years.forEach((yr) => {
+          const opt = document.createElement("option");
+          opt.value = yr;
+          opt.textContent = yr;
+          yearSelect.appendChild(opt);
+        });
+        const params = new URLSearchParams(window.location.search);
+        const requested = params.get("year");
+        state.year = requested && state.dataset.years[requested] ? requested : years[0];
+        yearSelect.value = state.year;
+      }
+
+      async function init() {
+        resizeCanvas();
+        let loadedLive = false;
+        try {
+          if (window.location.protocol === "http:" || window.location.protocol === "https:") {
+            const res = await fetch("./data/commits.json", { cache: "no-store" });
+            if (res.ok) {
+              const json = await res.json();
+              if (json && json.years && Object.keys(json.years).length > 0) {
+                state.dataset = json;
+                loadedLive = json.source === "github_graphql";
+              }
+            }
+          }
+        } catch (_) {
+          // Falls back cleanly to sample dataset in local / preview contexts
+        }
+
+        if (!state.dataset) {
+          state.dataset = buildFallbackDataset();
+        }
+        dataSourceText.textContent = loadedLive
+          ? `${state.dataset.user} · Live GitHub Activity`
+          : `${state.dataset.user} · Demo Surface (syncs via Actions)`;
+
+        populateYears();
+        rebuildYear();
+        requestAnimationFrame(drawScene);
+      }
+
+      // Controls & pointer interaction
+      yearSelect.addEventListener("change", () => {
+        state.year = yearSelect.value;
+        rebuildYear();
+      });
+
+      lrSlider.addEventListener("input", () => {
+        state.lr = parseFloat(lrSlider.value);
+        lrValue.textContent = state.lr.toFixed(2);
+        recomputeDescentOnly();
+      });
+
+      replayBtn.addEventListener("click", () => {
+        state.progress = 0;
+      });
+
+      orbitBtn.addEventListener("click", () => {
+        state.autoOrbit = !state.autoOrbit;
+        orbitBtn.classList.toggle("active", state.autoOrbit);
+      });
+
+      stageWrap.addEventListener("pointerdown", (e) => {
+        state.dragging = true;
+        state.lastX = e.clientX;
+        state.lastY = e.clientY;
+        stageWrap.setPointerCapture(e.pointerId);
+      });
+
+      stageWrap.addEventListener("pointermove", (e) => {
+        if (!state.dragging) return;
+        const dx = e.clientX - state.lastX;
+        const dy = e.clientY - state.lastY;
+        state.lastX = e.clientX;
+        state.lastY = e.clientY;
+        state.yaw += dx * 0.008;
+        state.pitch = Math.max(0.18, Math.min(1.25, state.pitch + dy * 0.007));
+      });
+
+      stageWrap.addEventListener("pointerup", () => {
+        state.dragging = false;
+      });
+
+      stageWrap.addEventListener("pointercancel", () => {
+        state.dragging = false;
+      });
+
+      stageWrap.addEventListener("wheel", (e) => {
+        e.preventDefault();
+        const factor = e.deltaY > 0 ? 0.94 : 1.06;
+        state.zoom = Math.max(0.65, Math.min(1.65, state.zoom * factor));
+      }, { passive: false });
+
+      stageWrap.addEventListener("dblclick", () => {
+        state.yaw = -0.58;
+        state.pitch = 0.62;
+        state.zoom = 1.0;
+      });
+
+      window.addEventListener("resize", resizeCanvas);
+      window.addEventListener("load", init);
+    })();
+  </script>
+</body>
+</html>
