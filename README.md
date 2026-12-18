@@ -1,7 +1,5 @@
-<p align="center">
-  <img src="./assets/descent-2026.svg" alt="Gradient descent — 2026 GitHub Activity" width="100%" />
-</p>
-
+  <img src="./assets/prologue.gif" width="100%" alt="Raktim // Decoder-Only LLM Neural Net & Inference" />
+</div>
 
 
 # 💫 About Me:
