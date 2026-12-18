@@ -1,5 +1,8 @@
-  <img src="./assets/prologue.gif" width="100%" alt="Raktim // Decoder-Only LLM Neural Net & Inference" />
-</div>
+<p align="center">
+  <a href="https://rktim.github.io/Rktim/">
+    <img src="./assets/descent-2026.svg" alt="Gradient descent — GitHub Activity" width="100%" />
+  </a>
+</p>
 
 
 # 💫 About Me:
