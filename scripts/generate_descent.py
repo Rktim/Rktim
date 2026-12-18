@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""Generate Omarchy-themed 3D Gradient Descent animated SVGs and commits.json
-from live GitHub contribution activity (GitHub GraphQL API).
+"""Generate 3D Gradient Descent animated SVGs from live GitHub contribution
+activity (GitHub GraphQL API).
 
 Zero third-party dependencies — runs directly on standard Python 3.10+ in GitHub Actions.
 """
@@ -117,7 +117,6 @@ def generate_demo_contributions(year: int) -> Tuple[List[List[int]], int]:
             val = 0.0
             for pw, pd, amp, sw, sd in peaks:
                 val += amp * math.exp(-((w - pw) ** 2) / (2 * sw * sw) - ((d - pd) ** 2) / (2 * sd * sd))
-            # Subtle deterministic jitter
             h = math.sin((w + 1) * 12.9898 + (d + 1) * 78.233 + year) * 43758.5453
             frac = h - math.floor(h)
             count = max(0, int(round(val * (0.7 + 0.6 * frac))))
@@ -129,11 +128,9 @@ def generate_demo_contributions(year: int) -> Tuple[List[List[int]], int]:
 
 def build_surface(matrix: List[List[int]], nx: int = 44, ny: int = 24) -> List[List[float]]:
     """Convert a 52x7 commit grid into a smooth continuous 3D heightfield [0, 1]."""
-    # Map 52x7 onto (nx, ny) via Gaussian kernel smoothing so crests represent activity sprints
     raw = [[0.0] * nx for _ in range(ny)]
     max_c = max((c for col in matrix for c in col), default=1) or 1
 
-    # Pre-collect non-zero points for fast kernel evaluation
     pts = []
     for w in range(len(matrix)):
         for d in range(7):
@@ -156,7 +153,6 @@ def build_surface(matrix: List[List[int]], nx: int = 44, ny: int = 24) -> List[L
                 dy = j - v
                 if abs(dx) < 12 and abs(dy) < 10:
                     acc += weight * math.exp(-(dx * dx * inv2sx + dy * dy * inv2sy))
-            # Add gentle base undulation so sparse periods still form a crisp 3D topology
             base = 0.08 * math.sin(i * 0.22) * math.cos(j * 0.35) + 0.08
             raw[j][i] = acc + base
 
@@ -201,7 +197,6 @@ def run_gradient_descent(
     ny = len(grid)
     nx = len(grid[0])
 
-    # Start near the highest interior crest (avoiding outer border clamp)
     best_z = -1.0
     sx, sy = nx * 0.28, ny * 0.35
     for j in range(3, ny - 3):
@@ -210,7 +205,6 @@ def run_gradient_descent(
                 best_z = grid[j][i]
                 sx, sy = float(i), float(j)
 
-    # Nudge slightly off exact zero-gradient crest toward the steepest downhill neighbor
     best_slope = 0.0
     dx0, dy0 = 0.6, 0.3
     for ang_deg in range(0, 360, 20):
@@ -233,7 +227,6 @@ def run_gradient_descent(
         path.append((x, y, z))
         vx = momentum * vx - step_scale * gx
         vy = momentum * vy - step_scale * gy
-        # Clamp per-step jump for clean visual nodes
         speed = math.hypot(vx, vy)
         max_step = 2.6
         if speed > max_step:
@@ -256,22 +249,18 @@ def project_3d(
     pitch: float = 0.62,
 ) -> Tuple[float, float, float]:
     """Project normalized 3D grid coordinates onto 2D SVG canvas with depth."""
-    # Center around origin
     x = (gx / (nx - 1) - 0.5) * 2.15
     y = (gy / (ny - 1) - 0.5) * 1.35
     z = (gz - 0.35) * 0.92
 
-    # Rotate around Z (yaw)
     cy, sy = math.cos(yaw), math.sin(yaw)
     rx = x * cy - y * sy
     ry = x * sy + y * cy
 
-    # Rotate around X (pitch)
     cp, sp = math.cos(pitch), math.sin(pitch)
     py = ry * cp - z * sp
     pz = ry * sp + z * cp
 
-    # Perspective projection
     dist = 3.6
     scale = (width * 0.34) * (dist / (dist - py))
     sx = width * 0.50 + rx * scale
@@ -299,13 +288,11 @@ def render_animated_svg(
     ny = len(grid)
     nx = len(grid[0])
 
-    # Pre-project all mesh vertices
     proj = [
         [project_3d(i, j, grid[j][i], nx, ny, width, height) for i in range(nx)]
         for j in range(ny)
     ]
 
-    # Painter's algorithm: sort quads back-to-front by average depth
     quads = []
     for j in range(ny - 1):
         for i in range(nx - 1):
@@ -333,18 +320,15 @@ def render_animated_svg(
             f'stroke="{stroke}" stroke-width="0.85" stroke-opacity="0.82"/>'
         )
 
-    # Bounding box base frame (dashed bottom plane)
     b00 = project_3d(0, 0, 0.0, nx, ny, width, height)
     b10 = project_3d(nx - 1, 0, 0.0, nx, ny, width, height)
     b11 = project_3d(nx - 1, ny - 1, 0.0, nx, ny, width, height)
     b01 = project_3d(0, ny - 1, 0.0, nx, ny, width, height)
     top_axis = project_3d(0, 0, 1.02, nx, ny, width, height)
 
-    # Project gradient descent path
     path_pts = [project_3d(px, py, pz + 0.015, nx, ny, width, height) for px, py, pz in path]
     d_attr = "M " + " L ".join(f"{p[0]:.1f},{p[1]:.1f}" for p in path_pts)
 
-    # Compute approximate polyline length for CSS stroke-dashoffset animation
     path_len = 0.0
     for k in range(1, len(path_pts)):
         path_len += math.hypot(path_pts[k][0] - path_pts[k - 1][0], path_pts[k][1] - path_pts[k - 1][1])
@@ -354,10 +338,9 @@ def render_animated_svg(
     end_pt = path_pts[-1]
     final_loss = max(0.004, path[-1][2] * 0.15)
 
-    # Pick spaced step nodes along the descent path
     node_indices = sorted(set([0, 2, 4, 7, 11, 15, 19, 22, len(path_pts) - 2]))
     nodes_svg = []
-    for idx_i, idx in enumerate(node_indices):
+    for idx in node_indices:
         if 0 <= idx < len(path_pts) - 1:
             px, py, _ = path_pts[idx]
             delay = round((idx / max(1, len(path_pts) - 1)) * 2.6, 2)
@@ -367,7 +350,6 @@ def render_animated_svg(
                 f'class="step-node" style="animation-delay:{delay}s"/>'
             )
 
-    # Callout leader coordinates
     start_lbl_x = min(width - 140, start_pt[0] + 68)
     start_lbl_y = max(56, start_pt[1] - 36)
     min_lbl_x = max(145, end_pt[0] - 86)
@@ -450,63 +432,53 @@ def render_animated_svg(
     </style>
   </defs>
 
-  <!-- Omarchy Tokyo Night Dot-Grid Surface -->
   <rect width="{width}" height="{height}" rx="12" fill="url(#bgGlow)"/>
   <rect width="{width}" height="{height}" rx="12" fill="url(#dotGrid)"/>
   <rect x="0.5" y="0.5" width="{width - 1}" height="{height - 1}" rx="12" fill="none" stroke="{THEME["selection"]}" stroke-width="1"/>
 
-  <!-- Subtle 3D Base Frame & Z-Axis -->
   <g stroke="{THEME["muted"]}" stroke-width="1" fill="none" opacity="0.55">
     <polyline points="{b00[0]:.1f},{b00[1]:.1f} {b10[0]:.1f},{b10[1]:.1f} {b11[0]:.1f},{b11[1]:.1f}" stroke-dasharray="4 4"/>
     <polyline points="{b00[0]:.1f},{b00[1]:.1f} {b01[0]:.1f},{b01[1]:.1f} {b11[0]:.1f},{b11[1]:.1f}"/>
     <line x1="{b00[0]:.1f}" y1="{b00[1]:.1f}" x2="{top_axis[0]:.1f}" y2="{top_axis[1]:.1f}" stroke-dasharray="3 4"/>
   </g>
 
-  <!-- 3D Wireframe Commit Landscape -->
   <g id="wireframe-mesh">
     {"".join(mesh_svg)}
   </g>
 
-  <!-- Gradient Descent Trajectory -->
   <path d="{d_attr}" fill="none" stroke="url(#trailGrad)" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round" filter="url(#glow)" class="trail"/>
   <g id="descent-nodes">
     {"".join(nodes_svg)}
   </g>
 
-  <!-- Minimum Pulsing Orb -->
   <circle cx="{end_pt[0]:.1f}" cy="{end_pt[1]:.1f}" r="9.5" fill="none" stroke="{THEME["orange"]}" stroke-width="1.5" class="min-ring"/>
   <circle cx="{end_pt[0]:.1f}" cy="{end_pt[1]:.1f}" r="9.5" fill="url(#orbGrad)" stroke="{THEME["darker_bg"]}" stroke-width="1.6" filter="url(#glow)" class="min-orb"/>
 
-  <!-- Start Callout -->
   <g stroke="{THEME["dark_fg"]}" stroke-width="1.1" fill="none">
     <polyline points="{start_pt[0]:.1f},{start_pt[1] - 5:.1f} {start_pt[0] + 24:.1f},{start_lbl_y + 5:.1f} {start_lbl_x - 8:.1f},{start_lbl_y + 5:.1f}"/>
   </g>
   <text x="{start_lbl_x:.1f}" y="{start_lbl_y + 10:.1f}" fill="{THEME["bright_fg"]}" font-size="18" class="serif-italic">Start</text>
 
-  <!-- Minimum Callout -->
   <g stroke="{THEME["dark_fg"]}" stroke-width="1.1" fill="none">
     <polyline points="{end_pt[0]:.1f},{end_pt[1] + 12:.1f} {end_pt[0]:.1f},{min_lbl_y - 4:.1f} {min_lbl_x + 8:.1f},{min_lbl_y - 4:.1f}"/>
   </g>
   <text x="{min_lbl_x:.1f}" y="{min_lbl_y + 2:.1f}" text-anchor="end" fill="{THEME["bright_fg"]}" font-size="18" class="serif-italic">Minimum</text>
 
-  <!-- Top-Right Live Telemetry Readout -->
   <g transform="translate({width - 210}, 40)">
     <circle cx="0" cy="0" r="4.5" fill="{THEME["orange"]}" filter="url(#glow)"/>
     <text x="14" y="5" fill="{THEME["fg"]}" font-size="14" class="mono">Loss <tspan fill="{THEME["bright_fg"]}" font-weight="700">{final_loss:.3f}</tspan></text>
     <text x="14" y="25" fill="{THEME["dark_fg"]}" font-size="11.5" class="mono">{total_commits:,} commits · {year}</text>
   </g>
 
-  <!-- Bottom Caption Bar (Title + Year / Learning Rate Pill) -->
   <g transform="translate(34, {height - 26})">
     <text x="0" y="0" fill="{THEME["bright_fg"]}" font-size="20" class="title-serif" font-weight="600">Gradient descent</text>
-    <text x="166" y="0" fill="{THEME["fg"]}" font-size="17" class="mono">↗</text>
   </g>
 
-  <g transform="translate({width - 252}, {height - 48})">
-    <text x="0" y="22" fill="{THEME["dark_fg"]}" font-size="13.5" class="title-serif">Year / LR</text>
-    <rect x="74" y="2" width="144" height="30" rx="5" fill="{THEME["bg"]}" stroke="{THEME["muted"]}" stroke-width="1"/>
-    <text x="90" y="22" fill="{THEME["bright_fg"]}" font-size="13" class="mono">{year} · {lr:.2f}</text>
-    <path d="M 196 14 L 201 19 L 206 14" fill="none" stroke="{THEME["fg"]}" stroke-width="1.5" stroke-linecap="round"/>
+  <g transform="translate({width - 186}, {height - 48})">
+    <text x="0" y="22" fill="{THEME["dark_fg"]}" font-size="13.5" class="title-serif">Year</text>
+    <rect x="44" y="2" width="108" height="30" rx="5" fill="{THEME["bg"]}" stroke="{THEME["muted"]}" stroke-width="1"/>
+    <text x="62" y="22" fill="{THEME["bright_fg"]}" font-size="13.5" class="mono">{year}</text>
+    <path d="M 130 14 L 135 19 L 140 14" fill="none" stroke="{THEME["fg"]}" stroke-width="1.5" stroke-linecap="round"/>
   </g>
 </svg>
 '''
@@ -514,7 +486,7 @@ def render_animated_svg(
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Generate 3D GitHub Commit Gradient Descent SVGs & JSON.")
+    parser = argparse.ArgumentParser(description="Generate 3D GitHub Commit Gradient Descent SVGs.")
     parser.add_argument("--user", default="Rktim", help="GitHub username (default: Rktim)")
     parser.add_argument(
         "--years",
@@ -523,10 +495,10 @@ def main() -> None:
         default=[dt.datetime.now(dt.timezone.utc).year, dt.datetime.now(dt.timezone.utc).year - 1, dt.datetime.now(dt.timezone.utc).year - 2],
         help="Years to generate (e.g. --years 2026 2025 2024)",
     )
-    parser.add_argument("--lr", type=float, default=0.30, help="Default learning rate for SVG descent")
+    parser.add_argument("--lr", type=float, default=0.30, help="Internal learning rate for SVG descent")
     parser.add_argument("--demo", action="store_true", help="Use deterministic demo commit data (offline mode)")
     parser.add_argument("--assets-dir", default="assets", help="Output folder for animated SVGs")
-    parser.add_argument("--json-out", default="docs/data/commits.json", help="Output path for GitHub Pages JSON")
+    parser.add_argument("--json-out", default="", help="Optional output path for JSON data")
     args = parser.parse_args()
 
     token = os.environ.get("GITHUB_TOKEN", "").strip()
@@ -536,8 +508,9 @@ def main() -> None:
 
     assets_dir = Path(args.assets_dir)
     assets_dir.mkdir(parents=True, exist_ok=True)
-    json_path = Path(args.json_out)
-    json_path.parent.mkdir(parents=True, exist_ok=True)
+    json_path = Path(args.json_out) if args.json_out else None
+    if json_path:
+        json_path.parent.mkdir(parents=True, exist_ok=True)
 
     dataset: Dict[str, object] = {
         "user": args.user,
@@ -569,8 +542,9 @@ def main() -> None:
             "matrix": matrix,
         }
 
-    json_path.write_text(json.dumps(dataset, separators=(",", ":")), encoding="utf-8")
-    print(f"Wrote {json_path}")
+    if json_path:
+        json_path.write_text(json.dumps(dataset, separators=(",", ":")), encoding="utf-8")
+        print(f"Wrote {json_path}")
 
 
 if __name__ == "__main__":
